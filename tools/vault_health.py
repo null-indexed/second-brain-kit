@@ -100,8 +100,11 @@ def read_text(path):
 def tree_files(top):
     """Relative paths of every file under top, with forward slashes."""
     found = set()
-    for d, _, files in os.walk(top):
+    for d, dirs, files in os.walk(top):
+        dirs[:] = [x for x in dirs if not x.startswith(".") and x != "__pycache__"]
         for f in files:
+            if f.startswith(".") or f.lower() in ("thumbs.db", "desktop.ini"):
+                continue  # Finder and Explorer add these by themselves
             found.add(os.path.relpath(os.path.join(d, f), top).replace(os.sep, "/"))
     return found
 

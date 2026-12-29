@@ -24,12 +24,17 @@ A free, plain English kit for building an AI Second Brain: a folder of notes you
 ## Health check
 No terminal: ask your AI to "run the health-check skill", or use the Obsidian plugin "Find orphaned files and broken links".
 
-Optional, to run the script yourself: install Python from python.org, open a terminal in your `my-second-brain` folder, then:
+Optional, to run the script yourself: install Python from python.org, open a terminal in your `my-second-brain` folder (Windows: right-click the folder, Open in Terminal. Mac: right-click the folder, Services, New Terminal at Folder), then type one of these.
+
+Windows:
 ```
-py tools/vault_health.py .                                         (Windows)
-python3 tools/vault_health.py .                                    (Mac)
-py tools/vault_health.py . --out "99 System/health-report.md"      (Windows)
-python3 tools/vault_health.py . --out "99 System/health-report.md" (Mac)
+py tools/vault_health.py .
+py tools/vault_health.py . --out "99 System/health-report.md"
+```
+Mac:
+```
+python3 tools/vault_health.py .
+python3 tools/vault_health.py . --out "99 System/health-report.md"
 ```
 On Windows, typing `python` without the python.org installer opens the Microsoft Store instead; use `py`.
 Checks broken links, orphans, duplicate names, stale inbox notes, missing frontmatter, very long notes, oversized AGENTS.md or index, sync conflict copies, out of step skill copies, unfilled placeholders and some common patterns of passwords, keys, PINs, card and bank details. The secret check is rough, not a guarantee: it will miss things.

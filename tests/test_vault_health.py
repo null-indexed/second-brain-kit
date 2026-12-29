@@ -225,6 +225,13 @@ class RegressionTests(unittest.TestCase):
         self.assertIn("setup/old-notes.md: not in skills/setup", found)
         self.assertIn(".agents/skills/setup: differs", found)
 
+    def test_system_junk_files_are_not_skill_drift(self):
+        v = os.path.join(self.tmp, "v")
+        shutil.copytree(TEMPLATE, v)
+        for junk in (".claude/skills/setup/.DS_Store", "skills/setup/Thumbs.db", ".agents/skills/setup/desktop.ini"):
+            write(v, junk, "made by the file browser")
+        self.assertIn(": 0", section(run(v)[1], "Skill copies out of step"))
+
     def test_attachment_links_are_checked(self):
         write(self.tmp, "_index.md", FM + "![chart](images/chart.png) [deed](<Title deed.pdf>) [ok](here.png) [web](https://x.org/a.png)")
         write(self.tmp, "images/here.png", "not really a picture")
