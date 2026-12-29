@@ -30,7 +30,9 @@ Time: 60 to 90 minutes over one or two sittings. Uses little of your plan: no bu
 
 ## Step 4. Run the setup interview (20 to 40 min)
 - Say: "Run the setup skill."
-- It asks 3 to 6 numbered questions per round, each with a suggested answer. Reply "yes", or correct it.
+- First, tip everything out: type or dictate freely, paste documents, share links.
+- It then asks only for what is missing, one question at a time, each with a suggested answer. Reply "yes", or correct it. Matt Pocock's `grilling` skill is an optional extra for this ([Skills List](2026-12-29%20-%20Skills%20List%20(Claude).md)); setup works without it.
+- Optional business round: short notes on your offer, customers, brand voice and strategy in `02 Areas/Business/`.
 - It drafts the "About me" part of `AGENTS.md`, `99 System/goals.md` and one folder per current project, each with a project note of the same name. Approve before it saves. It stops there.
 - Done when: `AGENTS.md` has your details and is still under 600 words; each real project has a folder and project note with a Status line, listed in `99 System/index.md`.
 

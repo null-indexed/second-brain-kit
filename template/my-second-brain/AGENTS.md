@@ -16,6 +16,18 @@ Keep under 600 words: every AI loads this every session.
 - `99 System/` index, goals, decisions, lessons, templates, logs, health report.
 - Start every search at `99 System/index.md`.
 
+## Where to save what
+| What | Where |
+|---|---|
+| Goals | `99 System/goals.md` |
+| Decisions and why | `99 System/decisions.md` |
+| Lessons | `99 System/lessons.md` |
+| Offer, customer types, brand voice, strategy | `02 Areas/Business/` |
+| Facts on one job or customer | its project or area note |
+| Meetings and calls | dated note beside that project |
+| Books, videos, articles | `03 Resources/Sources/` |
+| Not sure | `00 Inbox/` |
+
 ## Reading (save tokens)
 1. Index first, then only the notes you need. Search names, then text, before opening files. Never read a whole folder.
 2. Read in layers: name, summary, relevant section, whole note last.
@@ -50,4 +62,4 @@ End of each session, one line in `99 System/Logs/log.md`:
 `[YYYY-MM-DD HH:MM] | What: <phrase> | Status: done/in-progress | Next: <action or none>`
 
 ## Skills
-Read `skills/<name>/SKILL.md` only when the job matches its name: `setup`, `inbox-processing`, `source-intake`, `handover`, `project-close`, `weekly-review`, `health-check`.
+Read `skills/<name>/SKILL.md` only when the job matches its name: `setup`, `inbox-processing`, `source-intake`, `handover`, `project-close`, `weekly-review`, `health-check`, `daily-update` (optional).

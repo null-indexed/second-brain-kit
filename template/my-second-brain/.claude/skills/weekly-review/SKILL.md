@@ -12,7 +12,7 @@ description: Weekly, monthly and quarterly reviews of the Second Brain. Use when
 5. Give 3 to 5 bullets: what moved, what is stuck, top 3 next actions. Log one line.
 
 ## Monthly (first week, add 15 minutes)
-- Review `99 System/goals.md` and `02 Areas/`: still true?
+- Run the monthly fact check in `health-check`: are goals, areas and projects still true?
 - Merge duplicates; archive stale notes with a one-line "where it stands".
 - Trim `AGENTS.md` back under 600 words. Copy anything useful from the AI app's own memory into the files; the user may then clear that memory.
 - Check the backup exists and is recent.

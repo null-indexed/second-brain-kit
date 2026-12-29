@@ -1,6 +1,6 @@
 ---
 name: health-check
-description: Check and repair the Second Brain. Use when the user says "health check", "check my vault" or "fix links".
+description: Check and repair the Second Brain. Use when the user says "health check", "check my vault", "fix links" or "fact check".
 ---
 # Health check
 
@@ -19,3 +19,10 @@ description: Check and repair the Second Brain. Use when the user says "health c
 4. Never delete. Read each note before changing it and read it back after.
 5. Run the script again. Done when the issue count is zero or the user accepts what is left.
 6. Log one line with before and after issue counts.
+
+## Monthly fact check (uses some AI tokens)
+The script checks structure, not truth. Once a month:
+1. Read only the last 30 days of `99 System/Logs/log.md` and recent entries in `99 System/decisions.md`.
+2. Check the notes they touch, plus `99 System/goals.md`, `02 Areas/Business/` (if used) and project Status lines, for stale or contradictory facts. At most 20 notes; say what was not checked.
+3. Show a table: note, old claim, newer evidence (file and date), proposed fix. Unclear which is right? Ask.
+4. Change only after a yes: overwrite current facts, keep dated history, never rewrite the user's own words. Never delete; move retired notes to `04 Archive/`.

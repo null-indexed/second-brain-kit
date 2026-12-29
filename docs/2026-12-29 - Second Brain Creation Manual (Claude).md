@@ -67,13 +67,14 @@ Property investors: use the included `Property` and `Deal` templates. Keep tenan
 A skill is a short instruction file (`skills/<name>/SKILL.md`) the AI reads only when the job matches. The kit includes:
 | Skill | Does |
 |---|---|
-| setup | First-time interview, builds your AGENTS.md and goals |
+| setup | Brain dump, then gap questions; builds AGENTS.md, goals and optional business notes |
 | inbox-processing | Proposes where inbox notes go; moves them after your yes |
 | source-intake | Turns a video, book, article or call into a summarised source note |
 | handover | Saves state so a fresh chat or another AI can continue |
 | project-close | Captures lessons, archives the project |
 | weekly-review | Weekly, monthly and quarterly reviews |
-| health-check | Runs the script, fixes what it finds |
+| health-check | Runs the script, fixes what it finds; monthly fact check |
+| daily-update (optional) | Reads meetings, email and CRM (read only) and proposes what to save |
 
 Make your own after doing a job by hand about three times: ask the AI to "write a skill from what we just did". See the [Skills List](2026-12-29%20-%20Skills%20List%20(Claude).md), including Matt Pocock's skills.
 

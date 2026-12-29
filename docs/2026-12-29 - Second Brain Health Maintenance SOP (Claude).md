@@ -31,7 +31,7 @@ Keeps the Second Brain accurate, findable and cheap to run. About 15 minutes a w
 - Done when: the report is HEALTHY, or every remaining item has a reason you accept.
 
 ## Monthly (extra 15 minutes, first week)
-- Goals and areas: still true? Update `99 System/goals.md`.
+- Fact check (`health-check` skill, "Monthly fact check"): compare goals, areas, business notes and project Status lines with the last 30 days of the log and recent decisions. The AI lists stale or contradictory facts with a proposed fix; change only what you approve, and never delete.
 - Merge duplicates; archive stale notes with a one-line "where it stands".
 - Trim `AGENTS.md` back under 600 words. Move detail into a skill or note.
 - Copy anything useful from the AI app's built-in memory into your files, then clear that memory if you like.

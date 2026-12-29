@@ -10,7 +10,7 @@ A free, plain English kit for building an AI Second Brain: a folder of notes you
 | `docs/... Health Maintenance SOP` | Weekly, monthly and quarterly upkeep. |
 | `docs/... Skills List` | Kit skills, Matt Pocock's skills, writing your own. |
 | `docs/... Sources and Credits` | Where the ideas came from. |
-| `template/my-second-brain/` | The starter folder: AGENTS.md, folders, templates, 7 skills, tools. |
+| `template/my-second-brain/` | The starter folder: AGENTS.md, folders, templates, 8 skills (setup, inbox-processing, source-intake, handover, project-close, weekly-review, health-check, optional daily-update), tools. |
 | `template/CHAT-APP-STARTER.md` | For phone or chat-only users. |
 | `tools/vault_health.py` | Health check: no AI, no installs, never changes files. |
 

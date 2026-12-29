@@ -3,7 +3,7 @@
 For people without a desktop AI that can edit files. No Python or terminal needed. This page is the whole setup: you do not need the rest of the Creation SOP.
 
 1. Get the kit: on its GitHub page choose "Code", then "Download ZIP", and unzip it.
-2. Make a folder in your own cloud storage called `my-second-brain`. Copy `AGENTS.md`, `99 System` and `skills` from the kit's `template/my-second-brain` folder into it. This is your master copy.
+2. Make a folder in your own cloud storage called `my-second-brain`. Copy `AGENTS.md`, `99 System`, `skills` and, if you run a business, `02 Areas/Business` from the kit's `template/my-second-brain` folder into it. This is your master copy.
 3. In your chat app create a Project (ChatGPT, Claude), Gem (Gemini) or Notebook, called "Second Brain".
 4. Paste the text of `AGENTS.md` into its instructions, then this line:
    "You cannot edit my files or run scripts. When something should be saved, give me the full updated note in one code block with its folder and file name, and I will save it."

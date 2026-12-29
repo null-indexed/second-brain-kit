@@ -5,13 +5,14 @@ Skills are short instruction files an AI reads only when the job matches. They u
 ## 1. Skills in this kit
 | Skill | Use when you say | Does |
 |---|---|---|
-| setup | "set up my second brain" | Interview in rounds, drafts AGENTS.md and goals, acceptance test |
+| setup | "set up my second brain" | Brain dump, gap questions one at a time, optional business notes, acceptance test |
 | inbox-processing | "process my inbox" | Proposes homes for up to 20 notes; moves after your yes |
 | source-intake | "add this video / article / book" | Saves full text, writes a summary note with timestamps |
 | handover | "handover", "save where we are" | Status, next step and easy-to-forget details for a fresh chat |
 | project-close | "this project is done" | Lessons, reusable pieces, archive |
 | weekly-review | "weekly / monthly / quarterly review" | Reviews, next actions, trimming |
-| health-check | "health check", "fix links" | Runs the no-AI script, fixes in order, reruns |
+| health-check | "health check", "fix links", "fact check" | Runs the no-AI script, fixes in order; monthly fact check |
+| daily-update (optional) | "daily update" | Read only catch-up from meetings, email and CRM, with fixed limits |
 
 Master copies live in `skills/`. Run `python tools/sync_skills.py` to copy them where each tool looks (`.agents/skills`, `.claude/skills`).
 
@@ -28,7 +29,7 @@ Install:
 | Skill | Does |
 |---|---|
 | grill-me | Interviews you relentlessly about a plan until decisions are settled. Excellent before any big decision or purchase. |
-| grilling | The interview engine other skills use |
+| grilling | The interview engine other skills use; optional for our setup skill |
 | handoff | Compresses a chat so another agent can continue |
 | teach | Multi-session teaching in a folder |
 | to-questionnaire | Writes questions for the one person who can answer them |
