@@ -1,0 +1,4 @@
+research/
+*.bak
+Delete/
+__pycache__/
