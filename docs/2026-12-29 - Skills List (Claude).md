@@ -47,15 +47,27 @@ Skills and principles for careful, step-by-step AI-assisted engineering. Useful 
 - Official source (Cursor plugin): https://github.com/cursor/plugins/tree/main/pstack
 - For Claude Code, Codex and other tools: https://github.com/backnotprop/pstack (follow its README to install)
 
-## 4. Other worth knowing
+## 4. Andrej Karpathy's LLM wiki method (idea, not a pack)
+
+Source: Karpathy's "llm-wiki" gist, 4 April 2026: https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
+
+The idea in brief, in our words:
+- **Raw sources:** keep the original material (articles, transcripts, notes) untouched in one place.
+- **Wiki pages:** the AI writes and keeps up short topic pages built from those sources, with links between them.
+- **Rules file:** one schema or rules file tells the AI how pages are laid out and named (in this kit, AGENTS.md).
+- **Index and log:** an index lists every page; a log records what was added or changed and when.
+- **Three jobs:** ingest (turn a new source into pages), query (answer from the pages, citing them) and lint (find gaps, clashes and stale facts).
+
+This kit follows the same shape: inbox and sources, notes written by the AI, AGENTS.md, an index in every folder, a log, and the health check as the lint step.
+
+## 5. Other worth knowing
 - **skill-creator** (Anthropic, anthropics/skills): builds and tests new skills.
 - **Document skills** (Word, Excel, PDF, PowerPoint): built into Claude; check each licence before copying.
 - **obsidian-skills** (obsidianmd/obsidian-skills, MIT): official skills for Obsidian users.
-- **Karpathy's LLM wiki** (idea, not a pack): raw sources, AI-written wiki pages, a rules file, an index and a log; jobs are ingest, query and lint.
 - Developer packs, optional: Superpowers (obra), Addy Osmani's pack, pstack.
 - Never auto-install skills found by discovery tools. Read them first: they can carry hidden instructions or scripts.
 
-## 5. Writing your own skill
+## 6. Writing your own skill
 1. Do the job by hand about three times. Then: "write a skill from what we just did".
 2. One skill, one job. Folder name = skill name (lowercase, hyphens).
 3. Frontmatter: `name`, and a `description` saying what it does and the phrases that should trigger it. Keep it short: it is loaded every session.
