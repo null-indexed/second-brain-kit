@@ -40,7 +40,14 @@ The repository also has engineering skills for software projects (code review, t
 
 His core loop for building anything: grill, then spec, then tickets, then implement, then review, then retro. The same shape works for a refurbishment or a portfolio refinance.
 
-## 3. Other worth knowing
+## 3. Lauren Tan's pstack (MIT)
+
+Skills and principles for careful, step-by-step AI-assisted engineering. Useful once your second brain includes code or tools you build.
+
+- Official source (Cursor plugin): https://github.com/cursor/plugins/tree/main/pstack
+- For Claude Code, Codex and other tools: https://github.com/backnotprop/pstack (follow its README to install)
+
+## 4. Other worth knowing
 - **skill-creator** (Anthropic, anthropics/skills): builds and tests new skills.
 - **Document skills** (Word, Excel, PDF, PowerPoint): built into Claude; check each licence before copying.
 - **obsidian-skills** (obsidianmd/obsidian-skills, MIT): official skills for Obsidian users.
@@ -48,7 +55,7 @@ His core loop for building anything: grill, then spec, then tickets, then implem
 - Developer packs, optional: Superpowers (obra), Addy Osmani's pack, pstack.
 - Never auto-install skills found by discovery tools. Read them first: they can carry hidden instructions or scripts.
 
-## 4. Writing your own skill
+## 5. Writing your own skill
 1. Do the job by hand about three times. Then: "write a skill from what we just did".
 2. One skill, one job. Folder name = skill name (lowercase, hyphens).
 3. Frontmatter: `name`, and a `description` saying what it does and the phrases that should trigger it. Keep it short: it is loaded every session.
