@@ -53,6 +53,7 @@ Time: 60 to 90 minutes over one or two sittings. Uses little of your plan: no bu
 ## Step 8. Acceptance test (5 min)
 - Start a **new chat**. Ask three questions your notes should answer ("What is the status of project X?") and one they cannot.
 - Expect answers that name the file used, and "I do not have that" for the fourth.
+- Also run the health check again: it should show no unfilled placeholders.
 - Done when: all four behave. If not, fix the map in `AGENTS.md` or the note's summary and retest.
 
 ## Step 9. Back up and schedule (5 min)

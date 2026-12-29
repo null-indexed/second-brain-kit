@@ -17,15 +17,25 @@ import os
 import re
 import sys
 from collections import defaultdict
+from urllib.parse import unquote
 
-SKIP_DIRS = {".git", ".obsidian", ".trash", "node_modules", "Delete", "04 Archive"}
+SKIP_DIRS = {".git", ".obsidian", ".trash", "node_modules", "Delete"}
 NO_INBOUND_NEEDED = {"index", "_index", "readme", "agents", "claude", "gemini", "home", "start here", "skill", "log"}
 MULTI_OK = {"_index", "skill", "readme"}  # expected in many folders
 CODE_RE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
 LINK_RE = re.compile(r"\[\[([^\]|#^\\]+)(?:[#^][^\]|]*)?(?:\|[^\]]*)?\]\]")
-MDLINK_RE = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")
+MDLINK_RE = re.compile(r"\]\((<[^>\n]+\.md(?:#[^>\n]*)?>|[^)#\s]+\.md(?:#[^)]*)?)(?:\s+\"[^\"\n]*\")?\)")
 FM_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 SKIP_FILES = {"health-report.md"}
+REPORT_TITLE = "# Second Brain health report"  # a report saved under any name is never read as a note
+CONFLICT_RE = re.compile(r"conflicted copy|sync-conflict", re.I)  # Dropbox, Obsidian, Syncthing
+# The kit's own blanks, so that ordinary <angle brackets> in notes are left alone.
+PLACEHOLDER_RE = re.compile(
+    r"<(?:first name|e\.g\.[^<>\n]*|list|paste a short one|services or products|ranges, or \"ask me\"|one or two lines"
+    r"|typical customer|in their words|channels|goal and how we measure it|up to three moves)>"
+    r"|YYYY-MM-DD|\{\{(?:date|title)\}\}")
+SKILL_COPIES = (".agents/skills", ".claude/skills")
+SYNC_LIST = ".synced"  # written by sync_skills.py; skills you installed yourself are not in it
 SECRET_RE = re.compile(
     r"(-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9_-]{20,}|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{30,}"
     r"|\bxox[abp]-[A-Za-z0-9-]{10,}|(?i:\b(password|passcode|api[_ ]?key)\s*[:=]\s*\S{6,})"
@@ -64,6 +74,43 @@ def is_template(rel):
     return "templates" in rel.replace("\\", "/").lower().split("/")[:-1]
 
 
+def is_archived(rel):
+    """True only for notes under a top-level folder whose name contains "archive"."""
+    parts = rel.replace("\\", "/").lower().split("/")
+    return len(parts) > 1 and "archive" in parts[0]
+
+
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
+def skill_drift(root):
+    """Skill copies that differ from skills/, are missing, or are left over from a removed skill."""
+    master = os.path.join(root, "skills")
+    found = []
+    if not os.path.isdir(master):
+        return found
+    names = [n for n in os.listdir(master) if os.path.isfile(os.path.join(master, n, "SKILL.md"))]
+    for copy in SKILL_COPIES:
+        dest = os.path.join(root, *copy.split("/"))
+        if not os.path.isdir(dest):
+            continue
+        for n in names:
+            other = os.path.join(dest, n, "SKILL.md")
+            if not os.path.isfile(other):
+                found.append(f"{copy}/{n}: missing")
+            elif read_text(other) != read_text(os.path.join(master, n, "SKILL.md")):
+                found.append(f"{copy}/{n}: differs from skills/{n}")
+        for n in (read_text(os.path.join(dest, SYNC_LIST)) or "").splitlines():
+            if n and n not in names and os.path.isfile(os.path.join(dest, n, "SKILL.md")):
+                found.append(f"{copy}/{n}: left over, no longer in skills/")
+    return found
+
+
 def walk(root):
     for d, dirs, files in os.walk(root):
         dirs[:] = [x for x in dirs if x not in SKIP_DIRS and not x.startswith(".")]
@@ -79,6 +126,8 @@ def main():
     ap.add_argument("--inbox-days", type=int, default=14)
     ap.add_argument("--always-read-words", type=int, default=600,
                     help="warn when AGENTS.md / CLAUDE.md / GEMINI.md is longer than this")
+    ap.add_argument("--index-lines", type=int, default=150,
+                    help="flag 99 System/index.md when it is longer than this")
     ap.add_argument("--big-words", type=int, default=8000, help="flag single notes longer than this")
     ap.add_argument("--limit", type=int, default=25, help="max items listed per check")
     a = ap.parse_args()
@@ -88,7 +137,16 @@ def main():
         print(f"Not a folder: {root}", file=sys.stderr)
         return 2
 
-    notes = list(walk(root))
+    dest = None
+    if a.out:
+        dest = os.path.abspath(a.out if os.path.isabs(a.out) else os.path.join(root, a.out))
+    notes, archived = [], []
+    for p in walk(root):
+        if dest and os.path.normcase(p) == os.path.normcase(dest):
+            continue
+        if (read_text(p) or "").startswith(REPORT_TITLE):
+            continue
+        (archived if is_archived(os.path.relpath(p, root)) else notes).append(p)
     by_name = defaultdict(list)
     for p in notes:
         by_name[norm(p)].append(p)
@@ -103,20 +161,52 @@ def main():
     broken, no_fm, empty, big, always = [], [], [], [], []
     now = dt.datetime.now().timestamp()
     stale_inbox, secrets = [], []
+    archived_broken, archived_secrets, conflicts, blanks, long_index = [], [], [], [], []
     words_total = 0
+    agents = read_text(os.path.join(root, "AGENTS.md"))
+    set_up = agents is not None and "<first name>" not in agents
+
+    def check_links(rel, body, count):
+        """Return the broken links in one note; count inbound links when asked."""
+        missing, seen = [], set()
+        links = [(m.group(1), f"[[{m.group(1).strip()}]]") for m in LINK_RE.finditer(body)]
+        for m in MDLINK_RE.finditer(body):
+            target = m.group(1).strip("<>")
+            if "://" not in target and not target.lower().startswith("mailto:"):
+                links.append((unquote(target.split("#")[0]), f"markdown link to {m.group(1)}"))
+        for target, shown in links:
+            t = norm(target)
+            if t in seen:
+                continue
+            seen.add(t)
+            if t in by_name:
+                if count:
+                    inbound[t] += 1
+            elif t not in all_files:
+                missing.append(f"{rel} -> {shown}")
+        return missing
+
+    for p in archived:
+        rel = os.path.relpath(p, root)
+        text = read_text(p)
+        if text is None:
+            continue
+        if SECRET_RE.search(text) or is_card(text):
+            archived_secrets.append(rel)
+        archived_broken += check_links(rel, CODE_RE.sub("", FM_RE.sub("", text, count=1)), False)
 
     for p in notes:
         rel = os.path.relpath(p, root)
-        try:
-            text = open(p, encoding="utf-8", errors="replace").read()
-        except OSError:
+        text = read_text(p)
+        if text is None:
             continue
         body = CODE_RE.sub("", FM_RE.sub("", text, count=1))
         w = len(body.split())
         words_total += w
         if not FM_RE.match(text) and os.path.basename(p).lower() not in ALWAYS_READ:
             no_fm.append(rel)
-        if w < 5 and os.path.basename(p).lower() not in ALWAYS_READ:
+        linked = LINK_RE.search(body) or MDLINK_RE.search(body)
+        if w < 5 and not linked and os.path.basename(p).lower() not in ALWAYS_READ:
             empty.append(rel)
         fm = FM_RE.match(text)
         full_text = p.lower().endswith("- full text.md") or bool(fm and re.search(r"type:\s*source-text", fm.group(1)))
@@ -126,6 +216,14 @@ def main():
             always.append(f"{rel} ({w:,} words, about {int(w * 1.35):,} tokens loaded every session)")
         if SECRET_RE.search(text) or is_card(text):
             secrets.append(rel)
+        if CONFLICT_RE.search(os.path.basename(p)):
+            conflicts.append(rel)
+        parts = rel.replace("\\", "/").lower().split("/")
+        if not (is_template(rel) or full_text or parts[0] == "skills") and PLACEHOLDER_RE.search(CODE_RE.sub("", text)):
+            blanks.append(rel)
+        lines = len(text.splitlines())
+        if parts == ["99 system", "index.md"] and lines > a.index_lines:
+            long_index.append(f"{rel} ({lines} lines)")
         if in_inbox(rel) and not os.path.basename(p).startswith("_"):
             # age from created: or the dated file name (copying and syncing can reset file dates)
             m = re.search(r"created:\s*" + DATE_RE.pattern, fm.group(1)) if fm else None
@@ -137,20 +235,7 @@ def main():
             age = (now - born) / 86400
             if age > a.inbox_days:
                 stale_inbox.append(f"{rel} ({int(age)} days)")
-        seen = set()
-        for m in LINK_RE.finditer(body):
-            t = norm(m.group(1))
-            if t in seen:
-                continue
-            seen.add(t)
-            if t in by_name:
-                inbound[t] += 1
-            elif t not in all_files:
-                broken.append(f"{rel} -> [[{m.group(1).strip()}]]")
-        for m in MDLINK_RE.finditer(body):
-            t = norm(m.group(1))
-            if t in by_name:
-                inbound[t] += 1
+        broken += check_links(rel, body, True)
 
     firsts = {n: os.path.relpath(by_name[n][0], root) for n in by_name}
     orphans = sorted(rel for n, rel in firsts.items()
@@ -169,7 +254,15 @@ def main():
         ("Empty or near-empty notes", empty),
         (f"Very long notes (over {a.big_words:,} words; split or summarise)", big),
         (f"Always-read files over {a.always_read_words:,} words (these cost tokens every session)", always),
+        (f"Index over {a.index_lines} lines (list main notes only; see the Health Maintenance SOP)", long_index),
+        ("Sync conflict copies (compare, merge, then archive the copy)", conflicts),
+        ("Skill copies out of step with skills/ (run tools/sync_skills.py; add --prune for left overs)", skill_drift(root)),
+        ("Archive: broken links", archived_broken),
+        ("Archive: possible passwords, keys or card numbers (check and remove)", archived_secrets),
     ]
+    blanks_title = "Unfilled placeholders (fill them in or remove them)"
+    if set_up:
+        checks.append((blanks_title, blanks))
     problems = sum(len(x) for _, x in checks)
     stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     out = [f"# Second Brain health report {stamp}", "",
@@ -182,10 +275,11 @@ def main():
         if len(items) > a.limit:
             out.append(f"- ...and {len(items) - a.limit} more (raise --limit to see them)")
         out.append("")
+    if not set_up and blanks:  # a fresh kit is not a fault
+        out += [f"Note, not counted until setup is done: {len(blanks)} notes still have placeholders.", ""]
     report = "\n".join(out)
 
-    if a.out:
-        dest = a.out if os.path.isabs(a.out) else os.path.join(root, a.out)
+    if dest:
         os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
         with open(dest, "w", encoding="utf-8") as fh:
             fh.write(report)

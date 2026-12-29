@@ -20,6 +20,7 @@ Rules for you, the AI: ask, do not guess. Ask consent before reading any source.
    - For each project, create `01 Projects/<name>/<name>.md` from `99 System/Templates/Project.md`, fill its Status line (one line saying where it stands), and add `[[<name>]]` to `01 Projects/_index.md` and `99 System/index.md`.
    - For each area, the same under `02 Areas/`, from the Note template with `type: area`. If `Business` is kept, add `[[Business]]` to `99 System/index.md`.
    - Replace `YYYY-MM-DD` and `[YYYY-MM-DD HH:MM]` placeholders in `99 System/`, `02 Areas/Business/` and the `_index.md` files with today's date and time.
+   - Fill or remove every remaining `<...>` blank, including "About me". The health check lists any left.
    Following the Creation SOP? Stop here and go to its Step 5.
 6. **First capture.** Ask for 5 to 10 real items (not their whole history) into `00 Inbox/`, then run `inbox-processing`.
 7. **Acceptance test.** In a new chat, ask 3 questions the files should answer (expect file citations) and 1 they cannot (expect "I do not have that"). Fix gaps.

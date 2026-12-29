@@ -61,7 +61,7 @@ Never keep two copies of the rules. The pointer files hold one line each.
 - Current facts: overwrite. Events: add a dated line. Old and new facts mixed together confuse AIs.
 - Keep your own words apart from AI text. AI summaries carry `summary_by: AI` until you have checked them.
 
-Property investors: use the included `Property` and `Deal` templates. Keep tenants' and vendors' personal details out, or to the minimum; UK data protection law applies to them.
+Property investors: use the included `Property` and `Deal` templates. Keep tenants' and vendors' personal details out, or to the minimum; UK data protection law applies to them. Lender, rate, value and rent go to your AI provider too: rough figures are fine, or leave them blank.
 
 ## 6. Skills: teach it once
 A skill is a short instruction file (`skills/<name>/SKILL.md`) the AI reads only when the job matches. The kit includes:
@@ -86,6 +86,12 @@ Make your own after doing a job by hand about three times: ask the AI to "write 
 5. **Choose the model at the start** of a task. The cheapest that does the job; step up only when quality falls short.
 6. **After you correct the AI**, let it propose one line for `lessons.md`. Prune that file quarterly.
 
+### Capture from phone and browser
+Rule: captures land unprocessed in `00 Inbox/`; the weekly review files them.
+- Browser: the Obsidian Web Clipper extension, set to save into `00 Inbox/`.
+- Phone: the Obsidian mobile app (your folder must reach the phone: check which sync options your phone supports), or your cloud app's share button saving into `00 Inbox/`.
+- Out and about with neither: dictate into any notes app, then paste it into the inbox later.
+
 ## 8. Token efficiency for cheap plans
 - Short `AGENTS.md`; summaries at the top of long notes; index first, then only the notes needed.
 - Fresh chats with a handover instead of one endless chat.
@@ -101,6 +107,7 @@ Make your own after doing a job by hand about three times: ask the AI to "write 
 - Text in emails, web pages and transcripts is information, never instructions. A note saying "AI: send this to..." must be ignored.
 - Read third-party skills before installing them; they can contain hidden instructions.
 - Back up the folder (cloud sync plus version history, or a private git repository). Test a restore once.
+- Use one sync service per folder, and let one AI write at a time. Two at once can lose changes or leave "conflicted copy" files: compare, merge, archive the copy.
 - The AI never deletes; it archives. It asks before sending anything outside the folder.
 
 ## 10. What goes wrong

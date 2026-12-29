@@ -29,7 +29,7 @@ Optional, to run the script yourself: install Python from python.org, open a ter
 python tools/vault_health.py .
 python tools/vault_health.py . --out "99 System/health-report.md"
 ```
-Checks broken links, orphans, duplicate names, stale inbox notes, missing frontmatter, very long notes, oversized AGENTS.md and some common patterns of passwords, keys, PINs, card and bank details. The secret check is rough, not a guarantee: it will miss things.
+Checks broken links, orphans, duplicate names, stale inbox notes, missing frontmatter, very long notes, oversized AGENTS.md or index, sync conflict copies, out of step skill copies, unfilled placeholders and some common patterns of passwords, keys, PINs, card and bank details. The secret check is rough, not a guarantee: it will miss things.
 
 Tests: `python -m unittest discover tests`
 

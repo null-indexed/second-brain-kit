@@ -22,6 +22,7 @@ licence_due:
 next_action:
 ---
 # {{title}}
+Your AI provider sees everything here: rough figures are fine, leave blank what you would not share.
 ## Summary (one line: what it is, how it is doing)
 ## Key dates (keep the frontmatter dates current: they drive reminders and tables)
 ## Notes and history (newest first, dated)

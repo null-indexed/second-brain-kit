@@ -30,6 +30,12 @@ Keeps the Second Brain accurate, findable and cheap to run. About 15 minutes a w
 6. Rerun the script. Log one line with before and after issue counts.
 - Done when: the report is HEALTHY, or every remaining item has a reason you accept.
 
+## When the index gets long
+The AI reads `99 System/index.md` on every search, so the health check flags it over 150 lines.
+- Keep only main notes there; list the rest in each section's or topic's `_index.md` or main note.
+- Once a section passes about 20 notes, group it under topic main notes.
+- Still hard to find things: use Obsidian search or Bases, or a local search tool such as qmd (github.com/tobi/qmd).
+
 ## Monthly (extra 15 minutes, first week)
 - Fact check (`health-check` skill, "Monthly fact check"): compare goals, areas, business notes and project Status lines with the last 30 days of the log and recent decisions. The AI lists stale or contradictory facts with a proposed fix; change only what you approve, and never delete.
 - Merge duplicates; archive stale notes with a one-line "where it stands".
@@ -53,6 +59,10 @@ Keeps the Second Brain accurate, findable and cheap to run. About 15 minutes a w
 | Missing frontmatter | Add `type`, `created`, `status`. |
 | Long note | Add a summary at the top. Split only if it covers several topics. |
 | AGENTS.md too long | Move detail into a skill or a linked note. |
+| Conflicted copy | Compare both, merge into the original, archive the copy. |
+| Skill copies out of step | Run `python tools/sync_skills.py`; add `--prune` to archive left over copies. |
+| Index too long | See "When the index gets long". |
+| Unfilled placeholder | Fill it in or remove the line. |
 | Possible secret | Remove it from the note, then change that password or key: it has been seen by your AI provider. |
 
 ## Signs of trouble

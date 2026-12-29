@@ -18,7 +18,7 @@ description: Weekly, monthly and quarterly reviews of the Second Brain. Use when
 - Check the backup exists and is recent.
 
 ## Quarterly
-- Remove rule and lesson lines no longer needed and move unused skills to `04 Archive/` (also delete their copies in `.agents/skills` and `.claude/skills` if the user agrees).
+- Remove rule and lesson lines no longer needed and move unused skills to `04 Archive/`, then, if the user agrees, run `python tools/sync_skills.py --prune` to archive their old copies.
 - Review installed skills and connectors; remove unused ones.
 - Test a restore from backup, and test that a second AI can use the folder.
 - Re-check each AI app's privacy settings.

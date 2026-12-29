@@ -10,11 +10,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SCRIPT = os.path.join(ROOT, "tools", "vault_health.py")
 TEMPLATE = os.path.join(ROOT, "template", "my-second-brain")
+SHIPPED = os.path.join(TEMPLATE, "tools", "vault_health.py")
 
 
 def run(vault, *args):
     r = subprocess.run([sys.executable, "-I", SCRIPT, vault, *args], capture_output=True, text=True, encoding="utf-8")
     return r.returncode, r.stdout
+
+
+def snapshot(root):
+    found = {}
+    for d, _, files in os.walk(root):
+        for f in files:
+            with open(os.path.join(d, f), "rb") as fh:
+                found[os.path.relpath(os.path.join(d, f), root)] = fh.read()
+    return found
+
+
+def section(out, title):
+    return out.split("## " + title)[1].split("\n## ")[0]
 
 
 class VaultHealthTests(unittest.TestCase):
@@ -49,9 +63,9 @@ class VaultHealthTests(unittest.TestCase):
         try:
             v = os.path.join(tmp, "v")
             shutil.copytree(os.path.join(HERE, "fixture"), v)
-            before = sorted(os.listdir(v))
+            before = snapshot(v)
             run(v)
-            self.assertEqual(before, sorted(os.listdir(v)))
+            self.assertEqual(before, snapshot(v))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
@@ -75,6 +89,70 @@ class RegressionTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def test_shipped_script_is_the_tested_script(self):
+        with open(SCRIPT, "rb") as a, open(SHIPPED, "rb") as b:
+            self.assertEqual(a.read(), b.read())
+
+    def test_broken_markdown_links(self):
+        write(self.tmp, "Other note.md", FM + "[back](Start.md) is where this came from today.")
+        write(self.tmp, "Start.md", FM + "[a](missing-note.md) [b](Other%20note.md#part) [c](<Other note.md>) "
+                                    "[d](https://example.com/page.md) are the links here.")
+        found = section(run(self.tmp)[1], "Broken links")
+        self.assertIn("missing-note.md", found)
+        self.assertIn(": 1", found)
+
+    def test_archive_is_checked_for_secrets_and_links_only(self):
+        write(self.tmp, "04 Archive/old.md", "password: hunter2abc and [[gone]]")
+        out = run(self.tmp)[1]
+        self.assertIn("old.md", section(out, "Archive: possible passwords"))
+        self.assertIn("[[gone]]", section(out, "Archive: broken links"))
+        self.assertIn(": 0", section(out, "Orphans"))
+        self.assertIn(": 0", section(out, "Notes without frontmatter"))
+
+    def test_report_under_any_name_is_not_a_note(self):
+        write(self.tmp, "note.md", FM + "Only one real note lives in this vault.")
+        runs = [run(self.tmp, "--out", name) for name in ("report.md", "report.md", "dated.md")]
+        with open(os.path.join(self.tmp, "dated.md"), encoding="utf-8") as fh:
+            self.assertIn("Notes: 1 ", fh.read())
+        self.assertEqual(len({r[1].split("(")[-1] for r in runs}), 1)
+
+    def test_skill_drift_and_prune_archives_only_synced_copies(self):
+        v = os.path.join(self.tmp, "v")
+        shutil.copytree(TEMPLATE, v)
+        write(v, ".claude/skills/mine/SKILL.md", "---\nname: mine\n---\nInstalled by the user, not by the sync.")
+        with open(os.path.join(v, "skills", "setup", "SKILL.md"), "a", encoding="utf-8") as fh:
+            fh.write("\nOne more step.\n")
+        shutil.move(os.path.join(v, "skills", "daily-update"), os.path.join(self.tmp, "removed"))
+        found = section(run(v)[1], "Skill copies out of step")
+        self.assertIn("setup: differs", found)
+        self.assertIn("daily-update: left over", found)
+        self.assertNotIn("mine", found)
+        sync = os.path.join(v, "tools", "sync_skills.py")
+        subprocess.run([sys.executable, "-I", sync, "--prune"], check=True, capture_output=True)
+        self.assertIn(": 0", section(run(v)[1], "Skill copies out of step"))
+        for tool in ("agents", "claude"):
+            self.assertTrue(os.path.isfile(os.path.join(v, "04 Archive", "Stale skills", tool, "daily-update", "SKILL.md")))
+        self.assertTrue(os.path.isfile(os.path.join(v, ".claude", "skills", "mine", "SKILL.md")))
+
+    def test_long_index_and_conflict_copy(self):
+        write(self.tmp, "99 System/index.md", FM + "a line of the index\n" * 160)
+        write(self.tmp, "note (Conflicted copy laptop 202601011200).md", FM + "Two devices changed this note at once.")
+        out = run(self.tmp)[1]
+        self.assertIn("index.md (", section(out, "Index over"))
+        self.assertIn("Conflicted copy laptop", section(out, "Sync conflict"))
+
+    def test_placeholders_count_only_after_setup(self):
+        write(self.tmp, "AGENTS.md", "- Name: <first name>")
+        write(self.tmp, "goals.md", FM + "Goal for next year: <list>\nNot a blank: <br> here.")
+        self.assertIn("not counted until setup", run(self.tmp)[1])
+        write(self.tmp, "AGENTS.md", "- Name: Sam")
+        self.assertIn("goals.md", section(run(self.tmp)[1], "Unfilled placeholders"))
+
+    def test_link_only_note_is_not_empty(self):
+        write(self.tmp, "_index.md", FM + "# Contents\n[[note]]")
+        write(self.tmp, "note.md", FM + "A note with enough words to count.")
+        self.assertIn(": 0", section(run(self.tmp)[1], "Empty or near-empty"))
 
     def test_inbox_means_top_level_folder_only(self):
         write(self.tmp, "skills/inbox-processing/SKILL.md", FM + "Sort the notes in the inbox folder.")

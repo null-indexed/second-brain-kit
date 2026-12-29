@@ -12,6 +12,7 @@ For people without a desktop AI that can edit files. No Python or terminal neede
 7. Test: in a new chat, ask three questions your notes should answer and one they cannot. Expect the file name for the three and "I do not have that" for the fourth.
 
 ## Keeping it up
+- Capture from phone or browser straight into a `00 Inbox` folder in your master copy (Obsidian Web Clipper, or your cloud app's share button). Leave captures unprocessed; the weekly review files them.
 - When the AI gives you an updated note, save it in your folder and upload it again. Uploaded copies go stale.
 - Weekly: paste `skills/weekly-review/SKILL.md` and your log. Skip the script step.
 - Link check: in the free Obsidian app, the plugin "Find orphaned files and broken links". Or by eye: is every note listed in an index?
