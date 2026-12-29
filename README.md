@@ -16,7 +16,7 @@ A free, plain English kit for building an AI Second Brain: a folder of notes you
 
 ## Quick start (Tier 1)
 1. Download the kit: on this GitHub page choose "Code", then "Download ZIP", and unzip it.
-2. Copy the whole `template/my-second-brain/` folder (it includes hidden folders) into a synced folder (Dropbox, OneDrive, iCloud, Google Drive).
+2. Copy the whole `template/my-second-brain/` folder into a synced folder (Dropbox, OneDrive, iCloud, Google Drive). It holds hidden folders (`.claude`, `.agents`, `.gemini`) that your AI needs: copy the folder itself, not its visible contents. To see them: Mac Finder, press Cmd+Shift+. ; Windows File Explorer, View, Show, Hidden items. The health check reports it if they are missing.
 3. Open it with an AI that can read and write files.
 4. Say: "Read AGENTS.md, then run the setup skill."
 5. Weekly: "Run the weekly review."

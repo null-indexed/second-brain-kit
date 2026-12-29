@@ -28,6 +28,7 @@ MULTI_OK = {"_index", "skill", "readme"}  # expected in many folders
 CODE_RE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
 LINK_RE = re.compile(r"\[\[([^\]|#^\\]+)\\?(?:[#^][^\]|]*)?(?:\\?\|[^\]]*)?\]\]")  # [[a\|b]] is a link in a table
 MDLINK_RE = re.compile(r"\]\((<[^>\n]+\.md(?:#[^>\n]*)?>|[^)#\s]+\.md(?:#[^)]*)?)(?:\s+\"[^\"\n]*\")?\)")
+FILELINK_RE = re.compile(r"\]\((<[^>\n]+>|[^)\s]+)(?:\s+\"[^\"\n]*\")?\)")  # any markdown link or image
 FM_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 SKIP_FILES = {"health-report.md"}
 REPORT_TITLE = "# Second Brain health report"  # a report saved under any name is never read as a note
@@ -36,7 +37,7 @@ CONFLICT_RE = re.compile(r"conflicted copy|sync-conflict", re.I)  # Dropbox, Obs
 PLACEHOLDER_RE = re.compile(
     r"<(?:first name|e\.g\.[^<>\n]*|list|paste a short one|services or products|ranges, or \"ask me\"|one or two lines"
     r"|typical customer|in their words|channels|goal and how we measure it|up to three moves)>"
-    r"|YYYY-MM-DD|\{\{(?:date|title)\}\}")
+    r"|YYYY-MM-DD|\{\{[A-Za-z_ :-]+\}\}")
 SKILL_COPIES = (".agents/skills", ".claude/skills")
 SYNC_LIST = ".synced"  # written by sync_skills.py; skills you installed yourself are not in it
 SECRET_RE = re.compile(
@@ -96,6 +97,15 @@ def read_text(path):
         return None
 
 
+def tree_files(top):
+    """Relative paths of every file under top, with forward slashes."""
+    found = set()
+    for d, _, files in os.walk(top):
+        for f in files:
+            found.add(os.path.relpath(os.path.join(d, f), top).replace(os.sep, "/"))
+    return found
+
+
 def skill_drift(root):
     """Skill copies that differ from skills/, are missing, or are left over from a removed skill."""
     master = os.path.join(root, "skills")
@@ -103,16 +113,23 @@ def skill_drift(root):
     if not os.path.isdir(master):
         return found
     names = [n for n in os.listdir(master) if os.path.isfile(os.path.join(master, n, "SKILL.md"))]
+    if names and not any(os.path.isdir(os.path.join(root, *c.split("/"))) for c in SKILL_COPIES):
+        found.append("no .claude/skills or .agents/skills folder: your AI cannot see the skills "
+                     "(hidden folders were not copied?)")
     for copy in SKILL_COPIES:
         dest = os.path.join(root, *copy.split("/"))
         if not os.path.isdir(dest):
             continue
         for n in names:
-            other = os.path.join(dest, n, "SKILL.md")
-            if not os.path.isfile(other):
+            here, there = os.path.join(master, n), os.path.join(dest, n)
+            if not os.path.isfile(os.path.join(there, "SKILL.md")):
                 found.append(f"{copy}/{n}: missing")
-            elif read_text(other) != read_text(os.path.join(master, n, "SKILL.md")):
+                continue
+            mine, theirs = tree_files(here), tree_files(there)
+            if any(read_text(os.path.join(here, f)) != read_text(os.path.join(there, f)) for f in mine):
                 found.append(f"{copy}/{n}: differs from skills/{n}")
+            for f in sorted(theirs - mine):
+                found.append(f"{copy}/{n}/{f}: not in skills/{n} (move it to 04 Archive/)")
         for n in (read_text(os.path.join(dest, SYNC_LIST)) or "").splitlines():
             if n and n not in names and os.path.isfile(os.path.join(dest, n, "SKILL.md")):
                 found.append(f"{copy}/{n}: left over, no longer in skills/")
@@ -188,7 +205,7 @@ def main():
 
     def check_links(rel, body, count):
         """Return the broken links in one note; count inbound links when asked."""
-        missing, seen = [], set()
+        missing, seen = [], {norm(rel)}  # a note linking to itself is not a link in
         links = [(m.group(1), f"[[{m.group(1).strip()}]]") for m in LINK_RE.finditer(body)]
         for m in MDLINK_RE.finditer(body):
             target = m.group(1).strip("<>")
@@ -204,6 +221,13 @@ def main():
                     inbound[t] += 1
             elif t not in all_files:
                 missing.append(f"{rel} -> {shown}")
+        for m in FILELINK_RE.finditer(body):
+            target = unquote(m.group(1).strip("<>").split("#")[0].split("?")[0])
+            ext = os.path.splitext(target)[1].lower()
+            if not ext or ext == ".md" or ":" in target or target.startswith("#"):
+                continue  # web links, mailto: and notes are handled above
+            if nfc(os.path.basename(target.replace("\\", "/"))).lower() not in all_files:
+                missing.append(f"{rel} -> attachment {m.group(1)}")
         return missing
 
     for p in archived:

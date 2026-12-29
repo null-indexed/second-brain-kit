@@ -1,6 +1,6 @@
 # 2026-12-29 - Sources and Credits (Claude)
 
-The kit is written in our own words from about 85 videos, articles and one book, plus a review of open-source projects. Ideas are credited here; no text, diagrams or templates were copied. Claims made by creators (token savings, results) were left out unless several sources agreed.
+The kit is written in our own words from about 85 videos, articles and one book, plus a review of open-source projects. The sources whose ideas shaped the kit are credited here (the rest only confirmed points already made); no text, diagrams or templates were copied. Claims made by creators (token savings, results) were left out unless several sources agreed.
 
 ## Book
 - Tiago Forte, *Building a Second Brain* (2022): PARA folders, capture then file, layered summaries, handover notes, weekly and monthly reviews.

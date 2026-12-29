@@ -14,6 +14,8 @@ description: Check and repair the Second Brain. Use when the user says "health c
    - Duplicate names: same content, merge into the older note and archive the other; different content, rename one.
    - Stale inbox: run `inbox-processing`.
    - Missing frontmatter: add type, created, status.
+   - Empty or near-empty notes: ask the user to fill it, merge it into a related note, or move it to `04 Archive/`.
+   - Broken attachment links (images, PDFs): find the file and correct the path, or remove the link and keep the words.
    - Conflicted copy: compare both, propose a merge, then archive the copy.
    - Skill copies out of step: check which version is newer, put it in `skills/`, run `python tools/sync_skills.py` (`--prune` moves left over copies to the archive).
    - Unfilled placeholders: ask for the answer, or remove the line.

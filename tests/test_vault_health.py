@@ -202,6 +202,42 @@ class RegressionTests(unittest.TestCase):
         self.assertNotEqual(run(self.tmp, "--out", outside, "--force")[0], 2)
         self.assertTrue(os.path.isfile(outside))
 
+    def test_template_blanks_are_placeholders_and_setup_names_them(self):
+        write(self.tmp, "AGENTS.md", "- Name: Sam")
+        write(self.tmp, "_index.md", FM + "[[Plan]]")
+        write(self.tmp, "Plan.md", "---\ntype: project\ncreated: {{date}}\n---\n# {{title}}\nNotes on the plan.")
+        self.assertIn("Plan.md", section(run(self.tmp)[1], "Unfilled placeholders"))
+        setup = read("template", "my-second-brain", "skills", "setup", "SKILL.md")
+        self.assertIn("{{date}}", setup)
+        self.assertIn("{{title}}", setup)
+
+    def test_missing_skill_copy_folders_are_reported(self):
+        v = os.path.join(self.tmp, "v")
+        shutil.copytree(TEMPLATE, v, ignore=shutil.ignore_patterns(".claude", ".agents"))
+        self.assertIn("no .claude/skills or .agents/skills", section(run(v)[1], "Skill copies out of step"))
+
+    def test_skill_drift_sees_every_file_not_only_skill_md(self):
+        v = os.path.join(self.tmp, "v")
+        shutil.copytree(TEMPLATE, v)
+        write(v, ".claude/skills/setup/old-notes.md", "A file removed from skills/setup long ago.")
+        write(v, "skills/setup/extra.md", "A new reference file not yet synced.")
+        found = section(run(v)[1], "Skill copies out of step")
+        self.assertIn("setup/old-notes.md: not in skills/setup", found)
+        self.assertIn(".agents/skills/setup: differs", found)
+
+    def test_attachment_links_are_checked(self):
+        write(self.tmp, "_index.md", FM + "![chart](images/chart.png) [deed](<Title deed.pdf>) [ok](here.png) [web](https://x.org/a.png)")
+        write(self.tmp, "images/here.png", "not really a picture")
+        found = section(run(self.tmp)[1], "Broken links")
+        self.assertIn("chart.png", found)
+        self.assertIn("Title deed.pdf", found)
+        self.assertNotIn("here.png", found)
+        self.assertNotIn("x.org", found)
+
+    def test_link_to_itself_is_still_an_orphan(self):
+        write(self.tmp, "Lonely.md", FM + "See [[Lonely]] for more about this note.")
+        self.assertIn("Lonely.md", section(run(self.tmp)[1], "Orphans"))
+
     def test_link_only_note_is_not_empty(self):
         write(self.tmp, "_index.md", FM + "# Contents\n[[note]]")
         write(self.tmp, "note.md", FM + "A note with enough words to count.")

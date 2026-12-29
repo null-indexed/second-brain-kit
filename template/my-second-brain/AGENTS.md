@@ -28,7 +28,7 @@ Keep under 600 words: every AI loads this every session. Add your own rules in s
 
 ## Writing
 - One thing per note, plain markdown. Dated notes: `YYYY-MM-DD - Title.md`.
-- Frontmatter on every note: `type`, `created`, `status`.
+- Frontmatter on every note: `type`, `created`, `status`. From a template, fill `{{date}}` and `{{title}}`.
 - Each project, area and topic is a folder with a main note of the same name, linked from that section's `_index.md` and `99 System/index.md`. Link every other note from its folder's main note (or `_index.md`).
 - Notes over 500 words get a short bullet summary at the top.
 - Update the existing note; never make "v2" copies. Overwrite current facts; add dated lines for events.
