@@ -4,11 +4,16 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-22.04]
         python: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"]
+        include:  # Windows and macOS catch code page, byte order mark and accent bugs
+          - {os: windows-latest, python: "3.8"}
+          - {os: windows-latest, python: "3.13"}
+          - {os: macos-latest, python: "3.13"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

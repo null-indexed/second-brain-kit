@@ -2,12 +2,14 @@
 """Second Brain health check. No AI, no network, no installs (Python 3.8+ standard library).
 
 Reads a markdown vault and writes a short report, so your AI reads 1 small file
-instead of the whole vault. It never changes or deletes anything.
+instead of the whole vault. It never changes or deletes notes: the only file it
+writes is the report you name with --out, and it refuses to overwrite anything else.
 
 Usage:
     python vault_health.py PATH_TO_VAULT            # report to screen
     python vault_health.py PATH_TO_VAULT --out "99 System/health-report.md"
     python vault_health.py PATH_TO_VAULT --inbox-days 14 --always-read-words 600
+    python vault_health.py PATH_TO_VAULT --skip-dir "Old exports"   # leave a folder out
 
 Exit code: 0 = healthy, 1 = something to fix, 2 = could not run.
 """
@@ -16,14 +18,15 @@ import datetime as dt
 import os
 import re
 import sys
+import unicodedata
 from collections import defaultdict
 from urllib.parse import unquote
 
-SKIP_DIRS = {".git", ".obsidian", ".trash", "node_modules", "Delete"}
+SKIP_DIRS = {".git", ".obsidian", ".trash", "node_modules"}  # add your own with --skip-dir
 NO_INBOUND_NEEDED = {"index", "_index", "readme", "agents", "claude", "gemini", "home", "start here", "skill", "log"}
 MULTI_OK = {"_index", "skill", "readme"}  # expected in many folders
 CODE_RE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
-LINK_RE = re.compile(r"\[\[([^\]|#^\\]+)(?:[#^][^\]|]*)?(?:\|[^\]]*)?\]\]")
+LINK_RE = re.compile(r"\[\[([^\]|#^\\]+)\\?(?:[#^][^\]|]*)?(?:\\?\|[^\]]*)?\]\]")  # [[a\|b]] is a link in a table
 MDLINK_RE = re.compile(r"\]\((<[^>\n]+\.md(?:#[^>\n]*)?>|[^)#\s]+\.md(?:#[^)]*)?)(?:\s+\"[^\"\n]*\")?\)")
 FM_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 SKIP_FILES = {"health-report.md"}
@@ -49,8 +52,13 @@ DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")  # the report itself must not b
 ALWAYS_READ = ("agents.md", "claude.md", "gemini.md")
 
 
+def nfc(text):
+    """One Unicode form, so that an accented name typed in a link matches the same name read from macOS."""
+    return unicodedata.normalize("NFC", text)
+
+
 def norm(name):
-    base = os.path.basename(name.strip().replace("\\", "/")).lower()
+    base = os.path.basename(nfc(name).strip().replace("\\", "/")).lower()
     return base[:-3] if base.endswith(".md") else base  # names may contain dots, e.g. "09.45"
 
 
@@ -82,7 +90,7 @@ def is_archived(rel):
 
 def read_text(path):
     try:
-        with open(path, encoding="utf-8", errors="replace") as fh:
+        with open(path, encoding="utf-8-sig", errors="replace") as fh:  # -sig: Notepad adds a byte order mark
             return fh.read()
     except OSError:
         return None
@@ -111,9 +119,14 @@ def skill_drift(root):
     return found
 
 
-def walk(root):
+def relp(path, root):
+    """Vault-relative path with forward slashes on every system."""
+    return os.path.relpath(path, root).replace(os.sep, "/")
+
+
+def walk(root, skip):
     for d, dirs, files in os.walk(root):
-        dirs[:] = [x for x in dirs if x not in SKIP_DIRS and not x.startswith(".")]
+        dirs[:] = [x for x in dirs if x not in skip and not x.startswith(".")]
         for f in files:
             if f.lower().endswith(".md") and f.lower() not in SKIP_FILES:
                 yield os.path.join(d, f)
@@ -130,6 +143,8 @@ def main():
                     help="flag 99 System/index.md when it is longer than this")
     ap.add_argument("--big-words", type=int, default=8000, help="flag single notes longer than this")
     ap.add_argument("--limit", type=int, default=25, help="max items listed per check")
+    ap.add_argument("--skip-dir", action="append", default=[], help="folder name to leave out (repeatable)")
+    ap.add_argument("--force", action="store_true", help="allow --out outside the vault")
     a = ap.parse_args()
 
     root = os.path.abspath(a.vault)
@@ -140,13 +155,18 @@ def main():
     dest = None
     if a.out:
         dest = os.path.abspath(a.out if os.path.isabs(a.out) else os.path.join(root, a.out))
+        problem = out_problem(dest, root, a.force)
+        if problem:
+            print(f"Not writing the report: {problem}", file=sys.stderr)
+            return 2
+    skip = SKIP_DIRS | set(a.skip_dir)
     notes, archived = [], []
-    for p in walk(root):
+    for p in walk(root, skip):
         if dest and os.path.normcase(p) == os.path.normcase(dest):
             continue
         if (read_text(p) or "").startswith(REPORT_TITLE):
             continue
-        (archived if is_archived(os.path.relpath(p, root)) else notes).append(p)
+        (archived if is_archived(relp(p, root)) else notes).append(p)
     by_name = defaultdict(list)
     for p in notes:
         by_name[norm(p)].append(p)
@@ -154,7 +174,7 @@ def main():
     for d, dirs, files in os.walk(root):
         dirs[:] = [x for x in dirs if not x.startswith(".")]
         for f in files:
-            all_files.add(f.lower())
+            all_files.add(nfc(f).lower())
             all_files.add(norm(f))
 
     inbound = defaultdict(int)
@@ -187,7 +207,7 @@ def main():
         return missing
 
     for p in archived:
-        rel = os.path.relpath(p, root)
+        rel = relp(p, root)
         text = read_text(p)
         if text is None:
             continue
@@ -196,7 +216,7 @@ def main():
         archived_broken += check_links(rel, CODE_RE.sub("", FM_RE.sub("", text, count=1)), False)
 
     for p in notes:
-        rel = os.path.relpath(p, root)
+        rel = relp(p, root)
         text = read_text(p)
         if text is None:
             continue
@@ -212,8 +232,9 @@ def main():
         full_text = p.lower().endswith("- full text.md") or bool(fm and re.search(r"type:\s*source-text", fm.group(1)))
         if w > a.big_words and not full_text:  # full texts stay unedited
             big.append(f"{rel} ({w:,} words)")
-        if os.path.basename(p).lower() in ALWAYS_READ and w > a.always_read_words:
-            always.append(f"{rel} ({w:,} words, about {int(w * 1.35):,} tokens loaded every session)")
+        raw = len(text.split())  # code spans cost tokens too, so always-read files count every word
+        if os.path.basename(p).lower() in ALWAYS_READ and raw > a.always_read_words:
+            always.append(f"{rel} ({raw:,} words, about {int(raw * 1.35):,} tokens loaded every session)")
         if SECRET_RE.search(text) or is_card(text):
             secrets.append(rel)
         if CONFLICT_RE.search(os.path.basename(p)):
@@ -237,11 +258,11 @@ def main():
                 stale_inbox.append(f"{rel} ({int(age)} days)")
         broken += check_links(rel, body, True)
 
-    firsts = {n: os.path.relpath(by_name[n][0], root) for n in by_name}
+    firsts = {n: relp(by_name[n][0], root) for n in by_name}
     orphans = sorted(rel for n, rel in firsts.items()
                      if inbound[n] == 0 and n not in NO_INBOUND_NEEDED
                      and not in_inbox(rel) and not is_template(rel))
-    dupes = sorted(f"{n}: " + ", ".join(os.path.relpath(x, root) for x in ps)
+    dupes = sorted(f"{n}: " + ", ".join(relp(x, root) for x in ps)
                    for n, ps in by_name.items() if len(ps) > 1 and n not in MULTI_OK)
 
     checks = [
@@ -281,7 +302,7 @@ def main():
 
     if dest:
         os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
-        with open(dest, "w", encoding="utf-8") as fh:
+        with open(dest, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(report)
         print(f"Report written: {dest} ({problems} issues)")
     else:
@@ -289,5 +310,32 @@ def main():
     return 0 if problems == 0 else 1
 
 
+def out_problem(dest, root, force):
+    """Why --out must not write to dest, or None. Only a new file or an old report may be replaced."""
+    if os.path.islink(dest):
+        return f"{dest} is a link"
+    inside = os.path.normcase(os.path.realpath(dest)).startswith(os.path.normcase(os.path.realpath(root)) + os.sep)
+    if not inside and not force:
+        return f"{dest} is outside the vault (add --force if you mean it)"
+    if not dest.lower().endswith(".md"):
+        return f"{dest} is not a .md file"
+    if os.path.exists(dest) and not (read_text(dest) or "").startswith(REPORT_TITLE):
+        return f"{dest} already exists and is not a health report"
+    return None
+
+
+def run():
+    for stream in (sys.stdout, sys.stderr):  # Windows pipes use an old code page; never crash on a name
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    try:
+        return main()
+    except Exception as exc:  # exit 1 means "issues found", so a crash must not look like it
+        print(f"Could not run: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())

@@ -12,7 +12,7 @@ A free, plain English kit for building an AI Second Brain: a folder of notes you
 | `docs/... Sources and Credits` | Where the ideas came from. |
 | `template/my-second-brain/` | The starter folder: AGENTS.md, folders, templates, 8 skills (setup, inbox-processing, source-intake, handover, project-close, weekly-review, health-check, optional daily-update), tools. |
 | `template/CHAT-APP-STARTER.md` | For phone or chat-only users. |
-| `tools/vault_health.py` | Health check: no AI, no installs, never changes files. |
+| `tools/vault_health.py` | Health check: no AI, no installs, never changes your notes (it only writes the report file you name). |
 
 ## Quick start (Tier 1)
 1. Download the kit: on this GitHub page choose "Code", then "Download ZIP", and unzip it.
@@ -24,11 +24,14 @@ A free, plain English kit for building an AI Second Brain: a folder of notes you
 ## Health check
 No terminal: ask your AI to "run the health-check skill", or use the Obsidian plugin "Find orphaned files and broken links".
 
-Optional, to run the script yourself: install Python from python.org, open a terminal in your `my-second-brain` folder, then (Mac: `python3`, Windows: `py`):
+Optional, to run the script yourself: install Python from python.org, open a terminal in your `my-second-brain` folder, then:
 ```
-python tools/vault_health.py .
-python tools/vault_health.py . --out "99 System/health-report.md"
+py tools/vault_health.py .                                         (Windows)
+python3 tools/vault_health.py .                                    (Mac)
+py tools/vault_health.py . --out "99 System/health-report.md"      (Windows)
+python3 tools/vault_health.py . --out "99 System/health-report.md" (Mac)
 ```
+On Windows, typing `python` without the python.org installer opens the Microsoft Store instead; use `py`.
 Checks broken links, orphans, duplicate names, stale inbox notes, missing frontmatter, very long notes, oversized AGENTS.md or index, sync conflict copies, out of step skill copies, unfilled placeholders and some common patterns of passwords, keys, PINs, card and bank details. The secret check is rough, not a guarantee: it will miss things.
 
 Tests: `python -m unittest discover tests`

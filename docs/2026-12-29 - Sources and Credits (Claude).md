@@ -27,7 +27,7 @@ The kit is written in our own words from about 85 videos, articles and one book,
 - AGENTS.md (agents.md), MIT.
 - Agent Skills specification (agentskills.io), code Apache 2.0, documentation CC-BY-4.0; Anthropic skills (anthropics/skills).
 - mattpocock/skills, MIT.
-- pstack by Lauren Tan (cursor/plugins, pstack folder; mirror backnotprop/pstack), MIT. Linked only, no text copied.
+- pstack by Lauren Tan (cursor/plugins, pstack folder; an unofficial copy is at backnotprop/pstack), MIT. Linked only, no text copied.
 - Andrej Karpathy, "llm-wiki" gist, 4 April 2026: https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f (no licence stated; summarised in our words, no text copied).
 - obsidianmd/obsidian-skills, MIT.
 - Ideas borrowed (no code copied): claude-obsidian (deterministic linter feeding a report), obsidian-second-brain (freshness rule), COG (context audit), myPKA (paste-in adapter, non-destructive updates), claudesidian (onboarding, adopting an existing vault).

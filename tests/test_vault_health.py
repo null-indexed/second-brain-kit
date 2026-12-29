@@ -45,7 +45,6 @@ class VaultHealthTests(unittest.TestCase):
         self.assertIn("old.md (", out)  # stale inbox, aged from created:
         self.assertIn("Possible passwords", out)
         self.assertNotIn("Dotted name]]", out)  # names with dots resolve
-        self.assertNotIn("Alpha\\", out)  # escaped table pipes resolve
 
     def test_report_does_not_count_itself(self):
         tmp = tempfile.mkdtemp()
@@ -135,6 +134,22 @@ class RegressionTests(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(v, "04 Archive", "Stale skills", tool, "daily-update", "SKILL.md")))
         self.assertTrue(os.path.isfile(os.path.join(v, ".claude", "skills", "mine", "SKILL.md")))
 
+    def test_sync_never_overwrites_a_skill_the_user_installed(self):
+        v = os.path.join(self.tmp, "v")
+        shutil.copytree(TEMPLATE, v)
+        theirs = "---\nname: handover\n---\nA community handover skill the user installed."
+        with open(os.path.join(v, ".claude", "skills", ".synced"), encoding="utf-8") as fh:
+            listed = [n for n in fh.read().splitlines() if n != "handover"]
+        write(v, ".claude/skills/.synced", "".join(n + "\n" for n in listed))
+        write(v, ".claude/skills/handover/SKILL.md", theirs)
+        sync = os.path.join(v, "tools", "sync_skills.py")
+        r = subprocess.run([sys.executable, "-I", sync, "--prune"], capture_output=True, text=True)
+        self.assertIn("Skipped .claude/skills/handover", r.stdout)
+        with open(os.path.join(v, ".claude", "skills", "handover", "SKILL.md"), encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), theirs)
+        with open(os.path.join(v, ".claude", "skills", ".synced"), encoding="utf-8") as fh:
+            self.assertNotIn("handover", fh.read().split())
+
     def test_long_index_and_conflict_copy(self):
         write(self.tmp, "99 System/index.md", FM + "a line of the index\n" * 160)
         write(self.tmp, "note (Conflicted copy laptop 202601011200).md", FM + "Two devices changed this note at once.")
@@ -148,6 +163,44 @@ class RegressionTests(unittest.TestCase):
         self.assertIn("not counted until setup", run(self.tmp)[1])
         write(self.tmp, "AGENTS.md", "- Name: Sam")
         self.assertIn("goals.md", section(run(self.tmp)[1], "Unfilled placeholders"))
+
+    def test_table_link_with_escaped_pipe_counts(self):
+        write(self.tmp, "_index.md", FM + "| Note | Why |\n|---|---|\n| [[Target\\|the target]] | only link to it |")
+        write(self.tmp, "Target.md", FM + "Linked only from a table row in the index.")
+        out = run(self.tmp)[1]
+        self.assertIn(": 0", section(out, "Orphans"))
+        self.assertIn(": 0", section(out, "Broken links"))
+
+    def test_byte_order_mark_keeps_frontmatter(self):
+        write(self.tmp, "_index.md", FM + "[[Bom]]")
+        write(self.tmp, "Bom.md", "\ufeff" + FM + "Saved by Notepad with a byte order mark.")
+        self.assertIn(": 0", section(run(self.tmp)[1], "Notes without frontmatter"))
+
+    def test_accented_names_match_in_either_unicode_form(self):
+        write(self.tmp, "_index.md", FM + "[[Caf\u00e9]]")
+        write(self.tmp, "Cafe\u0301.md", FM + "A name as macOS may store it, decomposed.")
+        out = run(self.tmp)[1]
+        self.assertIn(": 0", section(out, "Orphans"))
+        self.assertIn(": 0", section(out, "Broken links"))
+
+    def test_unusual_characters_in_names_do_not_crash_a_pipe(self):
+        write(self.tmp, "Plan \U0001F680 \u0141\u00f3d\u017a.md", FM + "Nothing links here, so it is listed.")
+        r = subprocess.run([sys.executable, "-I", SCRIPT, self.tmp], capture_output=True)  # child sees a pipe
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn(b"Orphans", r.stdout)
+
+    def test_out_refuses_to_overwrite_other_files(self):
+        write(self.tmp, "note.md", FM + "Only one real note lives in this vault.")
+        write(self.tmp, "AGENTS.md", "- Name: Sam")
+        outside = os.path.join(tempfile.mkdtemp(), "report.md")
+        self.addCleanup(shutil.rmtree, os.path.dirname(outside), True)
+        before = snapshot(self.tmp)
+        for target in ("AGENTS.md", "note.md", outside, "report.txt"):
+            self.assertEqual(run(self.tmp, "--out", target)[0], 2, target)
+        self.assertEqual(before, snapshot(self.tmp))
+        self.assertFalse(os.path.exists(outside))
+        self.assertNotEqual(run(self.tmp, "--out", outside, "--force")[0], 2)
+        self.assertTrue(os.path.isfile(outside))
 
     def test_link_only_note_is_not_empty(self):
         write(self.tmp, "_index.md", FM + "# Contents\n[[note]]")

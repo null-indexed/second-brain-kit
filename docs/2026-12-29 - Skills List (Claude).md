@@ -1,6 +1,6 @@
 # 2026-12-29 - Skills List (Claude)
 
-Skills are short instruction files an AI reads only when the job matches. They use the open Agent Skills format (a folder with `SKILL.md`, see agentskills.io), which Claude, Codex, Cursor and others support; for Gemini CLI or Google Antigravity (check Google's current docs). Fewer, better skills beat big packs: each installed skill's description costs a few tokens every session.
+Skills are short instruction files an AI reads only when the job matches. They use the open Agent Skills format (a folder with `SKILL.md`, see agentskills.io), which Claude, Codex, Cursor and others support (checked December 2026). Google's Gemini CLI and Antigravity change often: check Google's current docs for where they look for skills. Fewer, better skills beat big packs: each installed skill's description costs a few tokens every session.
 
 ## 1. Skills in this kit
 | Skill | Use when you say | Does |
@@ -45,7 +45,8 @@ His core loop for building anything: grill, then spec, then tickets, then implem
 Skills and principles for careful, step-by-step AI-assisted engineering. Useful once your second brain includes code or tools you build.
 
 - Official source (Cursor plugin): https://github.com/cursor/plugins/tree/main/pstack
-- For Claude Code, Codex and other tools: https://github.com/backnotprop/pstack (follow its README to install)
+- Claude Code users can add the Cursor plugin marketplace and install it from the official source above.
+- An unofficial copy for other tools exists (backnotprop/pstack). It carries changes that are not in the original and has not been reviewed for this kit: read every file before installing it, as section 5 says.
 
 ## 4. Andrej Karpathy's LLM wiki method (idea, not a pack)
 
@@ -64,7 +65,7 @@ This kit follows the same shape: inbox and sources, notes written by the AI, AGE
 - **skill-creator** (Anthropic, anthropics/skills): builds and tests new skills.
 - **Document skills** (Word, Excel, PDF, PowerPoint): built into Claude; check each licence before copying.
 - **obsidian-skills** (obsidianmd/obsidian-skills, MIT): official skills for Obsidian users.
-- Developer packs, optional: Superpowers (obra), Addy Osmani's pack, pstack.
+- Developer packs, optional: Superpowers (obra), Addy Osmani's pack.
 - Never auto-install skills found by discovery tools. Read them first: they can carry hidden instructions or scripts.
 
 ## 6. Writing your own skill
