@@ -21,3 +21,6 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -I -m unittest discover tests
       - run: python -I tools/vault_health.py template/my-second-brain
+      - name: Check tracked files for personal paths and PII
+        run: |
+          python -I -c "import subprocess, sys; needles = ['C:\\Users\\edung', 'D:\\Dropbox', 'ugproperty.co.uk', 'biddenham.beds.sch.uk']; files = subprocess.check_output(['git', 'ls-files', '-z']).decode('utf-8').split('\0'); hits = []; [hits.append((f, n)) for f in files if f and f != '.github/workflows/tests.yml' for data in [open(f, 'rb').read()] for n in needles if n.encode('utf-8') in data]; print('\n'.join(f'{f}: {n}' for f, n in hits)) if hits else None; sys.exit(1 if hits else 0)"
